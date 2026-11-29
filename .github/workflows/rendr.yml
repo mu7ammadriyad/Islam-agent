@@ -581,6 +581,7 @@ jobs:
               const outFile = process.env.OUT_FILE || path.basename(meta.filename || 'output.mp4');
               if (meta.hasAudio) fs.writeFileSync('audio.wav', Buffer.from(audioBase64, 'base64'));
 
+              
               const ffmpegArgs = [
                 '-y', '-loglevel', 'warning', '-hide_banner',
                 '-thread_queue_size', '512',
@@ -588,23 +589,53 @@ jobs:
                 '-framerate', String(meta.fps),
                 '-i', '-',
                 ...(meta.hasAudio ? ['-i', 'audio.wav'] : []),
-                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', '18',
-                ...(meta.hasAudio ? ['-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
+
+                '-c:v', 'libx264',
+                '-pix_fmt', 'yuv420p',
+                '-preset', 'veryfast',
+                '-crf', '18',
+
+                ...(meta.hasAudio ? [
+                  '-af', 'apad',
+                  '-c:a', 'aac',
+                  '-b:a', '192k',
+                  '-shortest',
+                ] : []),
+
+                '-frames:v', String(meta.totalFrames),
                 '-movflags', '+faststart',
                 outFile,
               ];
+
               ffmpeg = spawn('ffmpeg', ffmpegArgs);
 
               let ffmpegDied = null;
+
               const exitPromise = new Promise((resolve) => {
                 ffmpeg.on('close', (code) => resolve(code));
-                ffmpeg.on('error', (err) => { ffmpegDied = `ffmpeg process error: ${err.message}`; resolve(-1); });
+
+                ffmpeg.on('error', (err) => {
+                  ffmpegDied = `ffmpeg process error: ${err.message}`;
+                  resolve(-1);
+                });
               });
-              ffmpeg.stdin.on('error', (err) => { if (!ffmpegDied) ffmpegDied = `ffmpeg stdin error: ${err.message}`; });
+
+              ffmpeg.stdin.on('error', (err) => {
+                if (!ffmpegDied) {
+                  ffmpegDied = `ffmpeg stdin error: ${err.message}`;
+                }
+              });
+
               ffmpeg.stderr.on('data', (d) => {
                 ffmpegLog.push(d.toString());
-                if (ffmpegLog.length > FFMPEG_LOG_CAP) ffmpegLog.shift();
+
+                if (ffmpegLog.length > FFMPEG_LOG_CAP) {
+                  ffmpegLog.shift();
+                }
               });
+
+
+
 
               const renderStart = Date.now();
               let lastPercent = -1;
