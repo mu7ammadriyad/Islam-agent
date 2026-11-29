@@ -13,7 +13,7 @@
 #   * سكريبتات الفحص والرندر مكتوبة جوه الملف (خطوة Prepare scene and scripts).
 #   * الـ job الواحد حده الأقصى 6 ساعات عند GitHub، فلا تخلي timeout_minutes أكبر من ~340.
 # =============================================================================
-name: Render Videos
+name: Rer Videos
 
 run-name: Render videos (${{ inputs.check_only && 'check only' || 'full render' }})
 
